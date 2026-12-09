@@ -8,7 +8,8 @@ This repository contains the experimental database used in the study *"Advancing
 
 * `alloy_oxidation_886_202406.csv`: Contains the experimental data in CSV format.
 * `alloy_oxidation_886_202406_with_metadata.json`: Contains the experimental data in JSON format.
-* `data_analysis.ipynb`: A Jupyter notebook illustrating basic dataset statistics, distributions, and example data-loading workflows for exploratory analysis.
+* `ml_oxidation_analysis.py`: Reproducible source-aware machine-learning, uncertainty, source-effect, and kinetic analysis script.
+* `analysis_results/`: Generated metrics, diagnostic tables, kinetic results, and PNG figures.
 * `README.md`: Documentation of the dataset.
 
 ## Dataset Description
@@ -87,8 +88,9 @@ It also evaluates source fixed effects, composition transforms, repeated source 
 permutation importance, source-level errors, and the power-law kinetic relation
 `specific_mass_change = k * time**n`.
 
-The manuscript files are intentionally not included in this repository. The public repository
-contains the dataset, analysis code, notebook, tabular outputs, JSON summaries, and PNG figures.
+The manuscript files and the original exploratory notebook are intentionally not included in this
+repository. The public repository contains the dataset, analysis code, tabular outputs, JSON
+summaries, and PNG figures.
 
 ## Package Requirements for the Jupyter Notebook
 
