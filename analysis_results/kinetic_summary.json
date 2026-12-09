@@ -1,0 +1,9 @@
+{
+  "groups_with_at_least_3_time_points": 153,
+  "median_kinetic_exponent_n": 0.5464757517443304,
+  "kinetic_exponent_n_25pct": 0.378446908971305,
+  "kinetic_exponent_n_75pct": 0.761388363002145,
+  "fraction_with_r2_above_0.8": 0.954248366013072,
+  "spearman_n_vs_temperature": 0.09088043326921805,
+  "spearman_n_vs_temperature_pvalue": 0.2638986520063473
+}

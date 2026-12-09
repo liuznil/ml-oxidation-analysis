@@ -1,0 +1,16 @@
+{
+  "rows": 886,
+  "unique_alloys": 163,
+  "unique_sources": 63,
+  "exact_duplicate_rows": 0,
+  "missing_values": 0,
+  "composition_sum_min": 99.69999999999999,
+  "composition_sum_max": 100.10000000000001,
+  "target_min": 0.02,
+  "target_median": 5.59,
+  "target_max": 344.66,
+  "temperature_min": 600,
+  "temperature_max": 1400,
+  "time_min": 3,
+  "time_max": 100
+}

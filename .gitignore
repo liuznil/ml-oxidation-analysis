@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*.aux
+*.log
+*.out
+
+# Manuscripts are intentionally excluded from this repository.
+paper_draft.md
+paper_draft_en.md
+paper_draft_en.tex
+paper_draft_en.pdf
