@@ -1,5 +1,5 @@
 {
-  "source_grouped_absolute_residual_90pct": 0.9323712800977847,
-  "source_grouped_absolute_residual_95pct": 1.1293721569107507,
-  "source_grouped_interval_90pct_coverage": 0.899548532731377
+  "oof_absolute_residual_90pct_quantile_log10": 0.9323712800977848,
+  "oof_absolute_residual_95pct_quantile_log10": 1.129372156910751,
+  "interpretation": "Descriptive quantiles of source-grouped out-of-fold absolute residuals; not calibrated prediction intervals."
 }

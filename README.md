@@ -2,7 +2,7 @@
 
 ## Overview
 
-This repository contains the experimental database used in the study *"Advancing Refractory High-Entropy Alloy Development with AI-Predictive Models for High-Temperature Oxidation Resistance"*. The database was designed to train and validate machine learning models for predicting specific mass change due to oxidation in Refractory High-Entropy Alloys (RHEAs) and Refractory Complex Concentrated Alloys (RCCAs). It is a valuable resource for researchers in materials science, particularly those focusing on high-temperature alloy applications. This dataset is restricted to isothermal oxidation experiments conducted in air. Non-isothermal oxidation tests, cyclic oxidation tests, and oxidation experiments performed under atmospheres other than air were not included, in order to maintain consistency across the compiled records.
+This repository contains the experimental database used in the study *"Advancing Refractory High-Entropy Alloy Development with AI-Predictive Models for High-Temperature Oxidation Resistance"*. The original CSV and JSON source data are available at [Tom-WCL/Dataset-of-oxidation-properties-of-refractory-alloys](https://github.com/Tom-WCL/Dataset-of-oxidation-properties-of-refractory-alloys). The database was designed to train and validate machine learning models for predicting specific mass change due to oxidation in Refractory High-Entropy Alloys (RHEAs) and Refractory Complex Concentrated Alloys (RCCAs). It is a valuable resource for researchers in materials science, particularly those focusing on high-temperature alloy applications. This dataset is restricted to isothermal oxidation experiments conducted in air. Non-isothermal oxidation tests, cyclic oxidation tests, and oxidation experiments performed under atmospheres other than air were not included, in order to maintain consistency across the compiled records.
 
 ## Contents
 
@@ -82,11 +82,12 @@ The dataset can be used to:
 ## Reproducible analysis
 
 `ml_oxidation_analysis.py` runs the source-aware machine-learning analysis and writes metrics,
-diagnostics, kinetic-exponent tables, and figures to `analysis_results/`. The workflow compares
+diagnostics, kinetic-exponent tables, and figures to `analysis_results/`. Figures are saved as
+400-dpi PNG previews and vector PDF files. The workflow compares
 record-wise random validation with `Alloy_ID`-grouped and literature-source-grouped validation.
 It also evaluates source fixed effects, composition transforms, repeated source holdout,
-permutation importance, source-level errors, and the power-law kinetic relation
-`specific_mass_change = k * time**n`.
+permutation importance, source-level errors, and source-specific empirical power-law fits to
+net mass change (`specific_mass_change = k * time**n`).
 
 The manuscript files and the original exploratory notebook are intentionally not included in this
 repository. The public repository contains the dataset, analysis code, tabular outputs, JSON
@@ -115,7 +116,7 @@ These packages are used for the following purposes:
 
 If you use this dataset in your research, please cite the original publication:
 
-> S. Gorsse et al., "Advancing Refractory High Entropy Alloy Development with AI-Predictive Models for High Temperature Oxidation Resistance," *Scripta Materialia*, vol. 255, 2025. DOI: [10.1016/j.scriptamat.2024.116394](https://doi.org/10.1016/j.scriptamat.2024.116394).
+> S. Gorsse, W.-C. Lin, H. Murakami, G.-M. Rignanese, and A.-C. Yeh, "Advancing Refractory High Entropy Alloy Development with AI-Predictive Models for High Temperature Oxidation Resistance," *Scripta Materialia*, vol. 255, 2025. DOI: [10.1016/j.scriptamat.2024.116394](https://doi.org/10.1016/j.scriptamat.2024.116394).
 
 ## License
 

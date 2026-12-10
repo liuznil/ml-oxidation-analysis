@@ -177,9 +177,6 @@ def run_extra_trees_diagnostics(
             "absolute_residual_log10": absolute_residual,
         }
     )
-    diagnostics["within_90pct_interval"] = absolute_residual <= np.quantile(
-        absolute_residual, 0.90
-    )
     diagnostics.to_csv(OUTPUT_DIR / "source_grouped_diagnostics.csv", index=False)
 
     importance_table = pd.DataFrame(
@@ -197,17 +194,21 @@ def run_extra_trees_diagnostics(
             n=("absolute_residual_log10", "size"),
             mae_log10=("absolute_residual_log10", "mean"),
             median_abs_error_log10=("absolute_residual_log10", "median"),
-            interval_coverage=("within_90pct_interval", "mean"),
         )
         .sort_values("mae_log10", ascending=False)
     )
     source_errors.to_csv(OUTPUT_DIR / "source_grouped_errors_by_source.csv")
 
     uncertainty = {
-        "source_grouped_absolute_residual_90pct": float(np.quantile(absolute_residual, 0.90)),
-        "source_grouped_absolute_residual_95pct": float(np.quantile(absolute_residual, 0.95)),
-        "source_grouped_interval_90pct_coverage": float(
-            diagnostics["within_90pct_interval"].mean()
+        "oof_absolute_residual_90pct_quantile_log10": float(
+            np.quantile(absolute_residual, 0.90)
+        ),
+        "oof_absolute_residual_95pct_quantile_log10": float(
+            np.quantile(absolute_residual, 0.95)
+        ),
+        "interpretation": (
+            "Descriptive quantiles of source-grouped out-of-fold absolute residuals; "
+            "not calibrated prediction intervals."
         ),
     }
     with (OUTPUT_DIR / "source_grouped_uncertainty.json").open("w", encoding="utf-8") as handle:
@@ -220,9 +221,12 @@ def run_extra_trees_diagnostics(
 
 
 def analyze_kinetics(data: pd.DataFrame) -> None:
-    """Fit log(delta-mass) versus log(time) where repeated times are available."""
+    """Fit empirical log(delta-mass) versus log(time) within each source/alloy/temperature."""
     kinetic_rows = []
-    for (alloy_id, temperature), group in data.groupby(["Alloy_ID", "temperature"]):
+    # Keep independent literature protocols separate: pooling equal compositions
+    # across papers can combine incompatible mass-change baselines and time series.
+    group_columns = ["source", "Alloy_ID", "temperature"]
+    for (source, alloy_id, temperature), group in data.groupby(group_columns):
         if len(group) < 3 or group["time"].nunique() < 3:
             continue
         x = np.log(group["time"].to_numpy(dtype=float))
@@ -234,6 +238,7 @@ def analyze_kinetics(data: pd.DataFrame) -> None:
         r2 = 1.0 - residual_sum / total_sum if total_sum else np.nan
         kinetic_rows.append(
             {
+                "source": source,
                 "Alloy_ID": alloy_id,
                 "temperature": temperature,
                 "n_points": len(group),
@@ -405,10 +410,10 @@ def compare_composition_transforms(data: pd.DataFrame, y_log: pd.Series) -> None
     print(result.to_string(index=False))
 
 
-def bootstrap_source_grouped_validation(
+def repeated_source_grouped_holdout(
     features: pd.DataFrame, y_log: pd.Series, data: pd.DataFrame
 ) -> None:
-    """Estimate uncertainty in source-grouped performance across repeated source splits."""
+    """Describe split-to-split variability across overlapping source-level holdouts."""
     splitter = GroupShuffleSplit(n_splits=20, test_size=0.20, random_state=42)
     scores = []
     for split_id, (train_index, test_index) in enumerate(
@@ -631,72 +636,148 @@ def source_density_sensitivity(data: pd.DataFrame) -> None:
     print(result.to_string(index=False))
 
 
+def save_publication_figure(fig: plt.Figure, stem: str) -> None:
+    """Save a high-resolution preview and a vector copy of a figure."""
+    fig.tight_layout()
+    fig.savefig(OUTPUT_DIR / f"{stem}.png", dpi=400, bbox_inches="tight")
+    fig.savefig(OUTPUT_DIR / f"{stem}.pdf", bbox_inches="tight")
+    plt.close(fig)
+
+
 def create_candidate_figures() -> None:
-    """Create compact figures from the saved model and kinetic results."""
+    """Create consistently styled figures from the saved analysis results."""
+    plt.rcParams.update({
+        "font.size": 10,
+        "axes.titlesize": 12,
+        "axes.labelsize": 10,
+        "xtick.labelsize": 9,
+        "ytick.labelsize": 9,
+        "legend.fontsize": 9,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "pdf.fonttype": 42,
+        "ps.fonttype": 42,
+    })
+    validation_labels = {
+        "random_record": "Record-wise",
+        "alloy_grouped": "Alloy-grouped",
+        "source_grouped": "Source-grouped",
+    }
+    model_labels = {
+        "extra_trees": "Extra Trees",
+        "random_forest": "Random forest",
+        "ridge": "Ridge",
+    }
+    model_colors = {
+        "extra_trees": "#4C78A8",
+        "random_forest": "#F58518",
+        "ridge": "#54A24A",
+    }
     metrics = pd.read_csv(OUTPUT_DIR / "baseline_validation_metrics.csv")
-    pivot = metrics.pivot(index="validation", columns="model", values="mae_log10")
-    ax = pivot.plot(kind="bar", figsize=(9, 5), ylim=(0, 0.55), color=["#4C78A8", "#F58518", "#54A24B"])
-    ax.set_ylabel("MAE on log10 specific mass change")
-    ax.set_xlabel("")
-    ax.set_title("Validation error depends on the grouping strategy")
-    ax.legend(title="Model", frameon=False)
-    ax.grid(axis="y", alpha=0.25)
-    plt.tight_layout()
-    plt.savefig(OUTPUT_DIR / "validation_error_by_group.png", dpi=300)
-    plt.close()
+
+    # Pair MAE and RMSE so both error measures remain visible at a shared scale.
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.2), sharex=True)
+    for ax, metric, title in zip(
+        axes,
+        ["mae_log10", "rmse_log10"],
+        ["Mean absolute error", "Root mean squared error"],
+    ):
+        table = metrics.pivot(index="validation", columns="model", values=metric)
+        table = table.reindex(list(validation_labels)).rename(
+            index=validation_labels, columns=model_labels
+        )
+        table.plot(
+            kind="bar",
+            ax=ax,
+            color=[model_colors[key] for key in model_labels],
+            rot=0,
+            width=0.76,
+            legend=False,
+        )
+        for container in ax.containers:
+            ax.bar_label(container, fmt="%.2f", padding=2, fontsize=8)
+        ax.set_title(title)
+        ax.set_xlabel("")
+        ax.grid(axis="y", alpha=0.22)
+        ax.set_axisbelow(True)
+    axes[0].set_ylabel("Error on log$_{10}$ net mass change")
+    axes[1].legend(
+        [plt.Rectangle((0, 0), 1, 1, color=model_colors[key]) for key in model_labels],
+        list(model_labels.values()),
+        frameon=False,
+        loc="upper left",
+    )
+    save_publication_figure(fig, "validation_error_by_group")
 
     kinetics = pd.read_csv(OUTPUT_DIR / "kinetic_exponents.csv")
-    ax = kinetics["kinetic_exponent_n"].plot(
-        kind="hist",
-        bins=25,
-        figsize=(8, 5),
-        color="#4C78A8",
-        edgecolor="black",
-    )
-    ax.axvline(0.5, color="#E45756", linestyle="--", label="n = 0.5")
-    ax.axvline(1.0, color="#54A24B", linestyle="--", label="n = 1.0")
-    ax.set_xlabel("Kinetic exponent n in Δm = k tⁿ")
-    ax.set_ylabel("Number of alloy-temperature groups")
-    ax.set_title("Heterogeneity of oxidation kinetics")
+    exponent = kinetics["kinetic_exponent_n"]
+    q25, median, q75 = exponent.quantile([0.25, 0.5, 0.75])
+    fig, ax = plt.subplots(figsize=(7.2, 4.6))
+    ax.hist(exponent, bins="fd", color="#4C78A8", edgecolor="white", linewidth=0.8)
+    ax.axvspan(q25, q75, color="#72B7B2", alpha=0.18, label="Interquartile range")
+    ax.axvline(median, color="#1F4E79", linewidth=2, label=f"Median = {median:.2f}")
+    ax.axvline(0.5, color="#E45756", linestyle="--", linewidth=1.4, label="n = 0.5")
+    ax.axvline(1.0, color="#54A24A", linestyle=":", linewidth=1.6, label="n = 1.0")
+    ax.set_xlabel("Empirical exponent, n, from net mass change")
+    ax.set_ylabel("Number of source–alloy–temperature series")
+    ax.set_title(f"Power-law exponent distribution (n = {len(exponent)} series)")
+    ax.grid(axis="y", alpha=0.22)
+    ax.set_axisbelow(True)
     ax.legend(frameon=False)
-    plt.tight_layout()
-    plt.savefig(OUTPUT_DIR / "kinetic_exponent_distribution.png", dpi=300)
-    plt.close()
+    save_publication_figure(fig, "kinetic_exponent_distribution")
 
-    bootstrap = pd.read_csv(OUTPUT_DIR / "source_grouped_bootstrap_scores.csv")
-    ax = bootstrap["r2_log10"].plot(
-        kind="hist",
-        bins=10,
-        figsize=(8, 5),
-        color="#E45756",
-        edgecolor="black",
-    )
-    ax.axvline(bootstrap["r2_log10"].mean(), color="black", linestyle="--", label="Mean")
-    ax.axvline(0.0, color="#4C78A8", linestyle=":", label="R² = 0")
-    ax.set_xlabel("Source-grouped R² on log10 target")
-    ax.set_ylabel("Number of repeated source splits")
-    ax.set_title("Cross-source performance is unstable")
+    holdout = pd.read_csv(OUTPUT_DIR / "source_grouped_bootstrap_scores.csv")
+    scores = holdout["r2_log10"]
+    fig, ax = plt.subplots(figsize=(7.2, 4.6))
+    ax.hist(scores, bins="sturges", color="#E45756", edgecolor="white", linewidth=0.8)
+    ax.axvline(scores.mean(), color="#222222", linestyle="--", linewidth=1.5,
+               label=f"Mean = {scores.mean():.2f}")
+    ax.axvline(scores.median(), color="#4C78A8", linestyle="-.", linewidth=1.5,
+               label=f"Median = {scores.median():.2f}")
+    ax.axvline(0.0, color="#555555", linestyle=":", linewidth=1.4, label="$R^2$ = 0")
+    ax.set_xlabel("$R^2$ on held-out sources")
+    ax.set_ylabel("Number of repeated holdouts")
+    ax.set_title(f"Variation across {len(scores)} source holdouts")
+    ax.grid(axis="y", alpha=0.22)
+    ax.set_axisbelow(True)
     ax.legend(frameon=False)
-    plt.tight_layout()
-    plt.savefig(OUTPUT_DIR / "source_grouped_bootstrap_r2.png", dpi=300)
-    plt.close()
+    save_publication_figure(fig, "source_grouped_bootstrap_r2")
 
     source_effect = pd.read_csv(OUTPUT_DIR / "source_effect_baseline.csv")
-    ax = source_effect.pivot(index="validation", columns="model", values="r2_log10").plot(
-        kind="bar",
-        figsize=(8, 5),
-        ylim=(0, 0.9),
-        color="#4C78A8",
-        legend=False,
+    ridge_baseline = metrics.loc[
+        metrics["model"].eq("ridge")
+        & metrics["validation"].isin(["random_record", "source_grouped"])
+    ].copy()
+    ridge_baseline["model"] = "Without source indicators"
+    source_effect["model"] = "With source indicators"
+    source_effect_plot = pd.concat(
+        [ridge_baseline[["validation", "model", "r2_log10"]],
+         source_effect[["validation", "model", "r2_log10"]]],
+        ignore_index=True,
     )
-    ax.set_ylabel("R² on log10 target")
+    source_effect_plot["validation"] = source_effect_plot["validation"].map(
+        {"random_record": "Record-wise", "source_grouped": "Source-grouped"}
+    )
+    source_effect_plot = source_effect_plot.pivot(
+        index="validation", columns="model", values="r2_log10"
+    ).reindex(index=["Record-wise", "Source-grouped"])
+    ax = source_effect_plot.plot(
+        kind="bar",
+        figsize=(7.6, 4.6),
+        ylim=(0, 0.9),
+        color=["#F58518", "#4C78A8"],
+        rot=0,
+        width=0.72,
+    )
+    for container in ax.containers:
+        ax.bar_label(container, fmt="%.2f", padding=2, fontsize=9)
+    ax.set_ylabel("$R^2$ on log$_{10}$ target")
     ax.set_xlabel("")
-    ax.set_title("Source fixed effects help only when the source is observed")
-    ax.grid(axis="y", alpha=0.25)
-    plt.tight_layout()
-    plt.savefig(OUTPUT_DIR / "source_effect_baseline_r2.png", dpi=300)
-    plt.close()
-
+    ax.set_title("Ridge model: contribution of source indicators")
+    ax.legend(title="Model features", frameon=False)
+    ax.grid(axis="y", alpha=0.22)
+    ax.set_axisbelow(True)
+    save_publication_figure(ax.figure, "source_effect_baseline_r2")
 
 def main() -> None:
     OUTPUT_DIR.mkdir(exist_ok=True)
@@ -737,7 +818,7 @@ def main() -> None:
     model_kinetic_exponents(data)
     compare_feature_variants(data, y_log)
     compare_composition_transforms(data, y_log)
-    bootstrap_source_grouped_validation(features, y_log, data)
+    repeated_source_grouped_holdout(features, y_log, data)
     source_grouped_permutation_importance(features, y_log, data)
     analyze_source_errors(data)
     source_effect_baseline(data, y_log)
