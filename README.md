@@ -22,7 +22,6 @@ The original CSV and JSON source data were obtained from [Tom-WCL/Dataset-of-oxi
 - `alloy_oxidation_886_202406.csv`: analysis dataset in CSV format.
 - `alloy_oxidation_886_202406_with_metadata.json`: dataset with metadata.
 - `ml_oxidation_analysis.py`: complete reproducible analysis pipeline.
-- `generate_graphical_abstract.py`: script to generate the graphical abstract figure.
 - `analysis_results/`: metrics, diagnostics, predictions, kinetic fits, and publication figures (`fig1`–`fig6` and legacy diagnostic plots).
 
 ## Analysis
@@ -45,7 +44,6 @@ Requirements: Python 3.8 or later, NumPy, pandas, SciPy, scikit-learn, and Matpl
 
 ```bash
 python ml_oxidation_analysis.py
-python generate_graphical_abstract.py
 ```
 
 Generated analysis outputs are written to `analysis_results/`.
