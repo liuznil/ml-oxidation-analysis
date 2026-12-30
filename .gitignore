@@ -4,9 +4,14 @@ __pycache__/
 *.log
 *.out
 
-# Manuscripts are intentionally excluded from this repository.
+# Manuscripts and submission files are intentionally excluded from this repository.
 paper_draft.md
 paper_draft_en.md
 paper_draft_en.tex
 paper_draft_en.pdf
+paper_draft_en_HTM_2026.docx
+cover_letter.tex
+cover_letter.pdf
+docx_work/
+build.bat
 data_analysis.ipynb

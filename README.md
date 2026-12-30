@@ -1,10 +1,10 @@
-# Source-aware machine learning reveals generalization gaps and kinetic heterogeneity in the oxidation behavior of refractory high-entropy alloys
+# Evaluating Cross-Study Transferability and Kinetic Heterogeneity in the High-Temperature Oxidation of Refractory High-Entropy Alloys Using Source-Aware Machine Learning
 
 ## Overview
 
-This repository contains the reproducible analysis for a source-aware machine-learning study of isothermal oxidation in refractory high-entropy alloys (RHEAs) and refractory complex concentrated alloys (RCCAs).
+This repository contains the reproducible analysis and figure-generation code for a source-aware machine-learning study of isothermal oxidation in refractory high-entropy alloys (RHEAs) and refractory complex concentrated alloys (RCCAs).
 
-The study evaluates whether apparent model performance is maintained when validation is grouped by alloy composition or literature source. It also quantifies source effects and summarizes the heterogeneity of empirical oxidation kinetics.
+The study evaluates whether apparent model performance is maintained when validation is grouped by alloy composition or literature source. It also quantifies source effects, source-density sensitivity, feature-grouping stability, and the heterogeneity of empirical oxidation kinetics.
 
 ## Data
 
@@ -21,8 +21,11 @@ The original CSV and JSON source data were obtained from [Tom-WCL/Dataset-of-oxi
 
 - `alloy_oxidation_886_202406.csv`: analysis dataset in CSV format.
 - `alloy_oxidation_886_202406_with_metadata.json`: dataset with metadata.
-- `ml_oxidation_analysis.py`: complete reproducible analysis.
-- `analysis_results/`: metrics, diagnostics, predictions, kinetic fits, and publication figures.
+- `ml_oxidation_analysis.py`: complete reproducible analysis pipeline.
+- `generate_publication_figures.py`: script to generate the six publication-grade multi-panel figures (`fig1`–`fig6`, vector PDF and 300-dpi PNG) from `analysis_results/`.
+- `generate_graphical_abstract.py`: script to generate `graphical_abstract.png`.
+- `graphical_abstract.png`: graphical abstract summarizing dataset scope, source-aware validation, and key findings.
+- `analysis_results/`: metrics, diagnostics, predictions, kinetic fits, and publication figures (`fig1`–`fig6` and legacy diagnostic plots).
 
 ## Analysis
 
@@ -44,9 +47,11 @@ Requirements: Python 3.8 or later, NumPy, pandas, SciPy, scikit-learn, and Matpl
 
 ```bash
 python ml_oxidation_analysis.py
+python generate_publication_figures.py
+python generate_graphical_abstract.py
 ```
 
-Generated outputs are written to `analysis_results/`.
+Generated outputs are written to `analysis_results/`, and the graphical abstract is saved as `graphical_abstract.png`.
 
 ## Citation
 
