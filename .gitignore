@@ -12,6 +12,8 @@ paper_draft_en.pdf
 paper_draft_en_HTM_2026.docx
 cover_letter.tex
 cover_letter.pdf
+generate_publication_figures.py
+graphical_abstract.png
 docx_work/
 build.bat
 data_analysis.ipynb
